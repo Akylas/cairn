@@ -19,7 +19,8 @@
     "build:planetiler": "cd planetiler && JAVA_HOME=\"$(/usr/libexec/java_home -v 21 2>/dev/null || echo \"$JAVA_HOME\")\" ./scripts/build.sh",
     "build:tippecanoe": "make -C tippecanoe -j",
     "build:valhalla": "cmake -S valhalla -B valhalla/build -DCMAKE_BUILD_TYPE=Release -DENABLE_BENCHMARKS=Off -DENABLE_PYTHON_BINDINGS=Off -DENABLE_TESTS=Off && make -C valhalla/build -j",
-    "build:tools": "npm run build:planetiler && npm run build:tippecanoe && npm run build:valhalla"
+    "build:tools": "npm run build:planetiler && npm run build:tippecanoe && npm run build:valhalla",
+    "demo:loop": "node demos/loop-demo/server.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",
