@@ -389,7 +389,7 @@ The sections above describe the first prototype. What was added or changed on th
   found a stretch is not repeated: loops that share a stop ask for the same stretch again and again (cache per request).
 - **Start**: loki asks for reachability both ways at the first location of a round trip, so a start next to a dead end stub
   or a tiny island is not snapped onto it (without it `No round trip could be found` for a start in the Bauges).
-- **Tests**: 34 gurka tests, among them the climb measure, repair, approach, heading, every costing and pedestrian trails.
+- **Tests**: 34 gurka tests on the fork (32 on the upstream branch, two test fork-only options), among them the climb measure, repair, approach, heading, every costing and pedestrian trails.
   Not covered: the 406 and 407 warnings and the full action with elevation (gurka has no elevation data).
 - **Measured (bicycle, 40 km, gain 600 m, 3 starts x 2 seeds x 6 candidates)**: server 36 loops in 3.3 s and 6 requests,
   client 15.4 s and 1 213 requests; within the gain tolerance 72% / 72%; overlap 0.022 / 0.117; without a U-turn or small
@@ -402,8 +402,9 @@ Fork-only, not part of the proposal: `unpaved_preference` for bicycle and pedest
 
 - [ ] Rewrite `round-trip-rfc-issue-draft.md` in your own words (the project wants human-written text; the draft is marked).
 - [ ] Post the RFC as an issue and wait for an answer before opening PRs.
-- [ ] Branch `round-trip-upstream` of the cairn valhalla clone is upstream master plus the action only (no fork-only costing
-      options): build and test it, then push to your fork.
+- [x] Branch `round-trip-upstream` (worktree `/Volumes/dev/massif/valhalla-upstream`, one commit on upstream master abbd278e7)
+      is the action only, without the fork-only costing options: built, 32 round_trip tests plus route, pbf api, actor
+      and loki service pass. Not pushed yet.
 - [ ] clang-format 11 is not available here: the new files were formatted with clang-format 23, CI may want changes.
 - [ ] Python and Node bindings: a separate PR.
 - [ ] `thor_worker_t::round_trip` is one long function made of lambdas: expect a request to split it.

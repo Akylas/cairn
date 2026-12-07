@@ -20,4 +20,4 @@ I have a working `round_trip` action and would like to know if you'd take it, an
 - One PR or several? I would split: (1) one location, length, candidates, seed, overlap, warnings; (2) places to pass; (3) the elevation target; (4) heading, approach, `avoid_defects`.
 - The elevation gain of a loop is the sum of the changes of `mean_elevation` from edge to edge, with changes under 5 m taken for noise and impossible ones (more than 35% between edge middles plus 6 m) left out. Is that an acceptable definition to document, or is there a measure Valhalla already prefers?
 
-Code is on a branch of my fork with gurka tests (34), a docs page and a CHANGELOG line, rebased on upstream master. Python and Node bindings are not done.
+Code is on a branch of my fork with gurka tests (32), a docs page and a CHANGELOG line, on top of upstream master (abbd278e7); it builds and the round_trip, route, pbf api, actor and loki service tests pass there. Python and Node bindings are not done.
