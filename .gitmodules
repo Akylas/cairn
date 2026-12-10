@@ -7,7 +7,7 @@
 [submodule "valhalla"]
 	path = valhalla
 	url = https://github.com/farfromrefug/valhalla.git
-	branch = upstream-3.8.3
+	branch = feat/round-trip
 [submodule "tippecanoe"]
 	path = tippecanoe
 	url = https://github.com/farfromrefug/tippecanoe.git

@@ -33,7 +33,7 @@
     "global_synchronized_cache": false,
     "max_concurrent_reader_users": 1,
     "reclassify_links": true,
-    "pedestrian_areas": false,
+    "pedestrian_areas": true,
     "data_processing": {
       "infer_internal_intersections": true,
       "infer_turn_channels": true,
@@ -64,6 +64,7 @@
       "transit_available",
       "expansion",
       "centroid",
+      "round_trip",
       "status",
       "tile"
     ],
@@ -320,6 +321,11 @@
     "centroid": {
       "max_distance": 200000.0,
       "max_locations": 5
+    },
+    "round_trip": {
+      "max_distance": 150000.0,
+      "max_locations": 10,
+      "max_candidates": 10
     },
     "max_exclude_locations": 50,
     "max_reachability": 100,

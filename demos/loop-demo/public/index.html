@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Loop generator demo</title>
+        <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+        <link rel="stylesheet" href="/style.css" />
+    </head>
+    <body>
+        <aside>
+            <h1>Loop generator</h1>
+            <p class="hint">Valhalla <code>/route</code> + <code>/trace_attributes</code> on the cairn Rhône-Alpes tiles. Drag the pin or click the map to set the start.</p>
+            <div id="profiles" class="chips"></div>
+            <nav class="tabs">
+                <button id="tabGenerate" class="on">Generate</button>
+                <button id="tabSettings">Settings</button>
+            </nav>
+
+            <section id="generateTab">
+                <label>Distance <output id="distanceOut"></output></label>
+                <input id="distance" type="range" min="10" max="120" step="5" />
+                <label>Elevation gain target <output id="gainOut"></output></label>
+                <input id="gain" type="range" min="0" max="2500" step="50" />
+                <div class="row">
+                    <label>Candidates
+                        <select id="count">
+                            <option>6</option>
+                            <option>9</option>
+                            <option>12</option>
+                            <option>18</option>
+                            <option>30</option>
+                        </select>
+                    </label>
+                    <label>Seed <input id="seed" type="number" min="1" /></label>
+                </div>
+                <label>Heading
+                    <select id="heading" title="the far point of the loops is on this side of the start; ignored with must-pass points">
+                        <option value="">Any direction</option>
+                        <option value="0">North</option>
+                        <option value="45">North-east</option>
+                        <option value="90">East</option>
+                        <option value="135">South-east</option>
+                        <option value="180">South</option>
+                        <option value="225">South-west</option>
+                        <option value="270">West</option>
+                        <option value="315">North-west</option>
+                    </select>
+                </label>
+                <div class="row">
+                    <button id="addVia" class="secondary" title="then click the map; every loop will go through these points">+ Must-pass point</button>
+                    <button id="clearVia" class="secondary" hidden>Clear</button>
+                </div>
+                <div class="row">
+                    <button id="addApproach" class="secondary" title="then click the map: you start there and walk to the red pin, the loop is made around the red pin. The way there and back counts in the distance and the gain. Server engine only.">+ Approach (where you start)</button>
+                    <button id="clearApproach" class="secondary" hidden>Clear</button>
+                </div>
+                <div id="viaHint" class="hint"></div>
+                <div class="row">
+                    <button id="generate">Generate</button>
+                    <button id="reroll" class="secondary">Reroll</button>
+                </div>
+                <div id="status"></div>
+                <div id="results"></div>
+                <button id="moreLoops" class="secondary" hidden>More loops</button>
+            </section>
+
+            <section id="settingsTab" hidden>
+                <p class="hint">Editing the <b id="settingsProfile"></b> profile (switch with the buttons above). Press <b>?</b> on a setting to see what happens when you raise or lower it. Saved in this browser; changes apply to the next Generate.</p>
+                <div class="row"><button id="applyGenerate">Generate with these settings</button></div>
+                <div class="row">
+                    <button id="resetProfile" class="secondary">Reset this profile</button>
+                    <button id="resetAll" class="secondary">Reset all</button>
+                    <button id="copySettings" class="secondary">Copy JSON</button>
+                </div>
+                <div id="settings"></div>
+            </section>
+        </aside>
+        <main>
+            <div id="map"></div>
+            <button id="addWaypoint" hidden title="then click the map, or shift+click any time">+ Waypoint</button>
+            <div id="mapLegend">
+                <button id="legendToggle" class="secondary small" aria-expanded="true">Legend ▾</button>
+                <div id="legendBody">
+                    <h4>Show on map</h4>
+                    <label class="check"><input type="checkbox" id="showGrade" />Steep sections with their grade</label>
+                    <label class="check"><input type="checkbox" id="showRough" /><span id="roughToggleText">Rough surface sections</span></label>
+                    <label class="check">Color the route by <select id="colorBy"><option value="surface">Surface</option><option value="grade">Grade</option></select></label>
+                    <h4>Route line</h4>
+                    <div class="mode-surface"><i class="line" style="background: #2b6cb0"></i>Paved</div>
+                    <div class="mode-surface"><i class="line" style="background: #e07b00"></i>Gravel / dirt / compacted</div>
+                    <div class="mode-surface"><i class="line" style="background: #7b2cbf"></i>Path / track</div>
+                    <div id="legendGrade"></div>
+                    <div><i class="line thin" style="background: #555; opacity: 0.45"></i>Other candidates</div>
+                    <div id="lineLoop"><i class="line halo" style="background: rgba(233, 30, 140, 0.5)"></i>Small loop: the stretch where the route leaves a junction and comes back to it</div>
+                    <h4>Halos (Show on map)</h4>
+                    <div id="haloClimb"><i class="line halo" style="background: rgba(251, 140, 0, 0.6)"></i>Steep climb, 8% and more, with its average grade</div>
+                    <div id="haloVery"><i class="line halo" style="background: rgba(211, 47, 47, 0.6)"></i>Very steep climb, 12% and more</div>
+                    <div id="haloDescent"><i class="line halo" style="background: rgba(0, 131, 143, 0.6)"></i>Steep descent, below −8%</div>
+                    <div id="haloRough"><i class="line halo thinner" style="background: rgba(33, 33, 33, 0.6)"></i>Very rough: path or technical trail</div>
+                    <div id="haloLoose"><i class="line halo thinner" style="background: rgba(141, 110, 99, 0.6)"></i>Loose: dirt or gravel</div>
+                    <div id="haloBumpy"><i class="line halo thinner" style="background: rgba(253, 216, 53, 0.7)"></i>Bumpy tarmac</div>
+                    <h4>Markers</h4>
+                    <div><svg class="pin" viewBox="0 0 12 16"><path d="M6 0C2.7 0 0 2.6 0 5.8 0 10 6 16 6 16s6-6 6-10.2C12 2.6 9.3 0 6 0z" fill="#d62828" /><circle cx="6" cy="5.8" r="2.2" fill="#fff" /></svg>Start: drag it or click the map</div>
+                    <div><b class="wp mini via">1</b>Must-pass point: set before Generate, every loop goes through it (click to remove, drag to move)</div>
+                    <div><b class="wp mini">1</b>Waypoint: click to remove, drag to move, shift+click the map to add one</div>
+                    <div id="markerUturn"><b class="dot" style="background: #d62828"></b>U-turn: the route goes back along the same road</div>
+                    <div id="markerLoop"><b class="dot" style="background: #e91e8c"></b>Small loop (its far point)</div>
+                    <div id="markerSharp"><b class="dot" style="background: #ffd60a"></b>Sharp turn</div>
+                    <h4>Map</h4>
+                    <div><i class="line contour" style="background: #a0825a"></i>Contour lines (bold = index, with elevation)</div>
+                    <div><i class="shade"></i>Shading: relief (hillshade)</div>
+                    <h4>Panel</h4>
+                    <div><i class="area"></i>Elevation profile: min and max left, km along the bottom</div>
+                    <div><i class="area grade"></i>Profile fill: grade, same colors as "Color the route by Grade"</div>
+                    <div id="panelStrip"><i class="strip"></i>Strips under it: surface (blue, orange, purple), then rough sections</div>
+                    <div><b class="lbl">+12%</b>Steep section label; also on the map</div>
+                    <div id="panelUturn"><b class="dot" style="background: #d62828"></b><b class="wp mini">2</b>U-turn and waypoint on the curve</div>
+                    <div id="panelBand"><i class="area pink"></i>Pink band: small loop; yellow tick on top: sharp turn</div>
+                    <div><i class="area cyan"></i>Cyan: the place or section you hover or click, on the map and the profile</div>
+                    <div><i class="bar" style="background: hsl(120 55% 42%)"></i>Quality bar: green = satisfied, <i class="bar" style="background: hsl(60 55% 42%)"></i>so-so, <i class="bar" style="background: hsl(0 55% 42%)"></i>poor</div>
+                    <div><b class="tag red"></b>Red box: defect to fix; <b class="tag orange"></b>orange: warning; <b class="tag green"></b>green: fine</div>
+                </div>
+            </div>
+            <div id="detail" hidden>
+                <button id="detailToggle" class="secondary small" title="Collapse or expand the details">Details ▾</button>
+                <div id="detailBody">
+                    <div id="detailLeft">
+                        <canvas id="profile"></canvas>
+                        <div id="profileTip" hidden></div>
+                        <div class="wphelp">Hover or click the profile or the route: both stay in sync (Esc clears). Dots = waypoints: drag to move, click to remove, shift+click the map to add. <button id="restoreWaypoints" class="secondary small" hidden>Restore original waypoints</button></div>
+                        <details class="request"><summary>Valhalla request</summary><pre id="request"></pre></details>
+                    </div>
+                    <div id="midCol">
+                        <nav class="subtabs"><button id="tabQuality" class="on">Quality</button><button id="tabStats">Stats</button></nav>
+                        <div id="breakdown"></div>
+                        <div id="stats" hidden></div>
+                    </div>
+                    <div id="issues"></div>
+                </div>
+            </div>
+        </main>
+        <script src="/vendor/maplibre-gl.js"></script>
+        <script src="/vendor/pmtiles.js"></script>
+        <script type="module" src="/app.js"></script>
+    </body>
+</html>

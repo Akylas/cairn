@@ -201,12 +201,14 @@ mod tests {
         .unwrap();
         assert_eq!(output_path(&s), dir.path().join("somewhere/admins.sqlite"));
 
+        // absolute on every platform: "/abs/..." has no drive on Windows, so it is not absolute there
+        let absolute = dir.path().join("abs/admins.sqlite");
         std::fs::write(
             dir.path().join("config/valhalla.json"),
-            r#"{"mjolnir": {"admin": "/abs/admins.sqlite"}}"#,
+            serde_json::json!({"mjolnir": {"admin": absolute}}).to_string(),
         )
         .unwrap();
-        assert_eq!(output_path(&s), PathBuf::from("/abs/admins.sqlite"));
+        assert_eq!(output_path(&s), absolute);
 
         // no config at all: somewhere that is not inside the graph's own directory
         s.valhalla_config = Some(dir.path().join("none.json"));

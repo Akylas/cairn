@@ -1,0 +1,13 @@
+{
+  "name": "loop-demo",
+  "version": "1.0.0",
+  "description": "Loop generator demo on cairn Valhalla tiles",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "pmtiles": "^4.5.0"
+  },
+  "private": true
+}
