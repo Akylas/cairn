@@ -6,8 +6,8 @@
 	url =  https://github.com/kevinkreiser/prime_server.git
 [submodule "valhalla"]
 	path = valhalla
-	url = https://github.com/farfromrefug/valhalla.git
-	branch = feat/round-trip
+	url = https://github.com/massif-maps/valhalla.git
+	branch = shared
 [submodule "tippecanoe"]
 	path = tippecanoe
 	url = https://github.com/farfromrefug/tippecanoe.git
