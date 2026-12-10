@@ -1,7 +1,7 @@
 # Loop generator demo
 
 Try cycling, running and hiking loops on cairn's own Valhalla, built from the fork in `valhalla/`
-(branch `feat/round-trip`: the `round_trip` action, `unpaved_preference` for bicycle and pedestrian, and
+([massif-maps/valhalla](https://github.com/massif-maps/valhalla), branch `shared`: the `round_trip` action, `unpaved_preference` for bicycle and pedestrian, and
 upstream 3.9.3 with `mjolnir.pedestrian_areas`). The page asks for loops of a given distance and gain, scores
 them, draws them with their elevation profile and shows what is wrong with each.
 

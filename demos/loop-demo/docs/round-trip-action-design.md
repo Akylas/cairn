@@ -1,6 +1,6 @@
 # Valhalla `round_trip` action: design draft
 
-Status: implemented in the cairn Valhalla fork on branch `feat/round-trip` (uncommitted), see section 10 for
+Status: implemented in the shared Valhalla fork, [massif-maps/valhalla](https://github.com/massif-maps/valhalla) branch `shared`, see section 10 for
 what changed against this draft and for the measured results. Written to be turned into an upstream issue (RFC). The upstream issue and PR text must be rewritten by a human
 (see Valhalla `CONTRIBUTING.md`, "Generative AI usage").
 
