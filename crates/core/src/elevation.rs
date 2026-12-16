@@ -300,10 +300,17 @@ impl TerrainSampler {
 
 /// Cumulative ascent and descent with hysteresis: a reversal only registers once it exceeds
 /// `threshold_m`, so 1 m quantisation dither does not accumulate into phantom climb.
+///
+/// Only a change of direction has to clear the threshold. Once a climb (or descent) has been
+/// counted, further movement the same way is counted straight away and drags the anchor with it,
+/// so the sub-threshold remainder at the top of a climb is not lost when the slope turns or the
+/// line ends.
 fn accumulate(points: &[ProfilePoint], threshold_m: f64) -> (f64, f64) {
     let (mut ascent, mut descent) = (0.0, 0.0);
     let mut anchor: Option<f32> = None;
-    let mut pending: f32 = 0.0;
+    // direction of the last counted move: 1 up, -1 down, 0 none yet
+    let mut direction: i8 = 0;
+    let threshold = threshold_m.max(f64::MIN_POSITIVE);
 
     for p in points {
         let Some(e) = p.elevation_m else { continue };
@@ -312,19 +319,24 @@ fn accumulate(points: &[ProfilePoint], threshold_m: f64) -> (f64, f64) {
             continue;
         };
         let delta = e - a;
-        if delta.abs() as f64 >= threshold_m.max(f64::MIN_POSITIVE) {
-            if delta > 0.0 {
+        let sign: i8 = if delta > 0.0 {
+            1
+        } else if delta < 0.0 {
+            -1
+        } else {
+            0
+        };
+        if sign == 0 {
+            continue;
+        }
+        if sign == direction || delta.abs() as f64 >= threshold {
+            if sign > 0 {
                 ascent += delta as f64;
             } else {
                 descent += -delta as f64;
             }
             anchor = Some(e);
-            pending = 0.0;
-        } else {
-            // keep tracking the extreme so a slow steady climb still registers eventually
-            if delta.abs() > pending.abs() {
-                pending = delta;
-            }
+            direction = sign;
         }
     }
     (ascent, descent)
@@ -407,6 +419,40 @@ mod tests {
             .collect();
         let (ascent, descent) = accumulate(&climb, 3.0);
         assert_eq!((ascent, descent), (500.0, 0.0));
+    }
+
+    /// A climb's sub-threshold tail still counts: it follows a move that already cleared the
+    /// threshold, so only a turn-around needs to.
+    #[test]
+    fn hysteresis_keeps_tail_of_climb_and_descent() {
+        let profile = |elevations: &[f32]| -> Vec<ProfilePoint> {
+            elevations
+                .iter()
+                .enumerate()
+                .map(|(i, e)| ProfilePoint {
+                    lon: 0.0,
+                    lat: 0.0,
+                    distance_m: i as f64,
+                    elevation_m: Some(*e),
+                })
+                .collect()
+        };
+
+        let ramp = profile(&[1000.0, 1001.0, 1002.0, 1003.0, 1004.0, 1005.0]);
+        assert_eq!(accumulate(&ramp, 3.0), (5.0, 0.0));
+
+        let up_and_back: Vec<f32> =
+            (0..=10).chain((0..10).rev()).map(|i| 1100.0 + i as f32).collect();
+        assert_eq!(accumulate(&profile(&up_and_back), 3.0), (10.0, 10.0));
+
+        // a turn-around still has to clear the threshold from the peak
+        let wobble = profile(&[1000.0, 1010.0, 1008.0, 1010.0]);
+        assert_eq!(accumulate(&wobble, 3.0), (10.0, 0.0));
+
+        // dither after a climb adds at most the 1 m step up, never one per cycle
+        let mut dithered = vec![1000.0, 1010.0];
+        dithered.extend((0..50).flat_map(|_| [1011.0, 1010.0]));
+        assert_eq!(accumulate(&profile(&dithered), 3.0), (11.0, 0.0));
     }
 
     /// Builds a one-tile PNG archive. Real output is WebP; PNG keeps the test independent of
