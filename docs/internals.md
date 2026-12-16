@@ -508,6 +508,8 @@ traverse dithers between two adjacent levels; summing raw deltas turns that dith
 climb. A synthetic 1 m dither over 100 points yields **50 m** of invented ascent at zero
 threshold and **0 m** at the 3 m default. On a real 32 km Vanoise traverse the difference is
 +34 m. Both numbers are covered by tests.
+Only a change of direction has to clear the threshold: once a climb or descent has counted, further
+movement the same way counts immediately, so the sub-threshold remainder at the top is not lost.
 
 ## Output catalog
 
